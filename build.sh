@@ -44,6 +44,18 @@ echo "== 5/6 feeds 与 .config"
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 cp -f "$HERE/configs/redmi_ax6-stock.config" .config
+
+# 先把上游 feeds 里已知的循环依赖源头显式关掉，避免 kconfig 反复报错
+cat >> .config <<'EOF'
+# prevent kconfig recursive dependency from upstream feeds bug
+# (luci-app-weechat <-> weechat-full <-> weechat-minimal)
+# weechat 是 IRC 客户端，AX6 路由器完全用不到
+CONFIG_PACKAGE_luci-app-weechat=n
+CONFIG_PACKAGE_weechat-full=n
+CONFIG_PACKAGE_weechat-minimal=n
+CONFIG_PACKAGE_prosody=n
+EOF
+
 if [ -f "$HERE/packages.list" ]; then
 	while IFS= read -r pkg; do
 		case "$pkg" in ''|\#*) continue ;; esac
@@ -62,7 +74,11 @@ fi
 
 echo "== 6/6 编译（并行 ${JOBS}）"
 make -j"$JOBS" download || true
-make -j"$JOBS"
+# 先并行编一遍；如果失败，回退到 -j1 V=s 抓详细日志
+if ! make -j"$JOBS"; then
+	echo "!! 并行编译失败，回退单线程详细日志模式"
+	make -j1 V=s
+fi
 
 echo "== 产物:"
 find bin/targets/qualcommax/ipq807x -maxdepth 1 -type f -printf '%f  %s bytes\n' | sort
