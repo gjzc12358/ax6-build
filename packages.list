@@ -1,0 +1,55 @@
+# 每行一个包名，构建脚本会转成 CONFIG_PACKAGE_<包名>=y。
+# 该分支不存在的包会被自动跳过并在日志里打印 “!! 该分支没有此包”。
+#
+# 第一阶段（先验证能启动）只放最必要的几个；等固件确认能正常启动后，
+# 再把下面“第二阶段”里的注释去掉重新编译。
+
+# ---------- 第一阶段：基础功能 ----------
+luci-app-commands
+luci-app-uhttpd
+luci-proto-ipv6
+odhcp6c
+odhcpd-ipv6only
+
+# ---------- 第二阶段：FanchmWrt 自家的 fwx 套件（fanchmwrt-packages 源） ----------
+#luci-app-fwx-app-center
+#luci-app-fwx-appfilter
+#luci-app-fwx-dashboard
+#luci-app-fwx-dashboard-setting
+#luci-app-fwx-fastnat
+#luci-app-fwx-feature
+#luci-app-fwx-firewall
+#luci-app-fwx-mac-blacklist
+#luci-app-fwx-macfilter
+#luci-app-fwx-network
+#luci-app-fwx-record
+#luci-app-fwx-record-whitelist
+#luci-app-fwx-resources
+#luci-app-fwx-session-stat
+#luci-app-fwx-system
+#luci-app-fwx-traffic-stat
+#luci-app-fwx-user
+#luci-app-fwx-user-record
+#luci-app-fwx-wireless
+
+# ---------- 第三阶段：从那份 2024-08 的固件里挑出来的常用插件 ----------
+# 注意：ssr-plus / turboacc 是 Lean(coolsnowwolf) 源的老包，
+# 25.12 + apk 下不一定编得过，建议先只开一个试。
+#luci-app-ssr-plus
+#chinadns-ng
+#dns2socks
+#ipt2socks
+#luci-app-turboacc
+#luci-app-ddns
+#ddns-scripts-aliyun
+#ddns-scripts-dnspod
+#luci-app-upnp
+#luci-app-wol
+#luci-app-nlbwmon
+#luci-app-autoreboot
+#luci-app-arpbind
+#luci-app-accesscontrol
+#luci-app-vlmcsd
+#luci-app-vsftpd
+#luci-app-filetransfer
+#luci-app-ttyd
