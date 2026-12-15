@@ -1,0 +1,7 @@
+#!/bin/sh
+# 首次启动把 LAN 固定成 192.168.100.1，和你现在这套系统保持一致，
+# 免得刷完电脑（静态 192.168.100.x）找不到路由器。
+uci -q set network.lan.ipaddr='192.168.100.1'
+uci -q set network.lan.netmask='255.255.255.0'
+uci -q commit network
+exit 0
