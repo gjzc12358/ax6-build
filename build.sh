@@ -54,6 +54,12 @@ CONFIG_PACKAGE_luci-app-weechat=n
 CONFIG_PACKAGE_weechat-full=n
 CONFIG_PACKAGE_weechat-minimal=n
 CONFIG_PACKAGE_prosody=n
+
+# 解决 fanchmwrt 自家 fwx 翻译包和上游 luci 翻译包路径冲突：
+# fwx-dashboard-zh-cn 和 luci-i18n-dashboard-zh-cn 都装
+# usr/lib/lua/luci/i18n/dashboard.zh-cn.lmo，apk 拒绝覆盖。
+# 留 fwx 自家的，禁掉上游 dashboard 中文翻译，其它模块不受影响。
+CONFIG_PACKAGE_luci-i18n-dashboard-zh-cn=n
 EOF
 
 if [ -f "$HERE/packages.list" ]; then
