@@ -33,12 +33,84 @@ if ! grep -q '^define Device/redmi_ax6-stock$' "$MK"; then
 fi
 grep -q '^define Device/redmi_ax6-stock$' "$MK"
 
-echo "== 4/6 新板名加入网络默认配置"
-NET="target/linux/qualcommax/ipq807x/base-files/etc/board.d/02_network"
-if ! grep -q 'redmi,ax6-stock' "$NET"; then
-	sed -i 's/^\([[:space:]]*\)redmi,ax6|\\$/\1redmi,ax6-stock|\\\n\1redmi,ax6|\\/' "$NET"
+echo "== 4/6 新板名 redmi,ax6-stock 接入各板名分流文件"
+
+# 把 "redmi,ax6|\" 或 "redmi,ax6)" 这一行改成同时包含 -stock 的两行。
+alias_ax6_stock() {
+	local f="$1"
+	[ -f "$f" ] || { echo "!! 缺文件: $f"; exit 1; }
+	grep -q 'redmi,ax6-stock' "$f" && return 0
+	sed -i 's/^\([[:space:]]*\)redmi,ax6|\\$/\1redmi,ax6-stock|\\\n\1redmi,ax6|\\/' "$f"
+	sed -i 's/^\([[:space:]]*\)redmi,ax6)$/\1redmi,ax6-stock|\\\n\1redmi,ax6)/' "$f"
+	grep -q 'redmi,ax6-stock' "$f" || { echo "!! 往 $f 插入板名失败"; exit 1; }
+	echo "   patched: $f"
+}
+
+# 网络接口划分（LAN1-3 / WAN）
+alias_ax6_stock "target/linux/qualcommax/ipq807x/base-files/etc/board.d/02_network"
+# LED
+alias_ax6_stock "target/linux/qualcommax/ipq807x/base-files/etc/board.d/01_leds"
+# WiFi 校准提取（0:art 0x1000 0x20000），漏了会没有无线
+alias_ax6_stock "target/linux/qualcommax/ipq807x/base-files/etc/hotplug.d/firmware/11-ath11k-caldata"
+# fw_env.config，升级时 fw_setenv 依赖它
+alias_ax6_stock "package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq807x"
+
+# 升级逻辑：stock 布局内核和 rootfs 都在同一个 rootfs UBI 里（两个卷），
+# 不能沿用 redmi,ax6 的 ubi_kernel 分卷写法，需要单独分支（照搬 ImmortalWrt）。
+PLATFORM="target/linux/qualcommax/ipq807x/base-files/lib/upgrade/platform.sh"
+if ! grep -q 'redmi,ax6-stock' "$PLATFORM"; then
+	SNIP="$(mktemp)"
+	cat > "$SNIP" <<'EOF'
+	redmi,ax6-stock)
+		part_num="$(fw_printenv -n flag_boot_rootfs)"
+		if [ "$part_num" -eq "1" ]; then
+			CI_UBIPART="rootfs_1"
+			target_num=1
+			fw_setenv flag_try_sys2_failed 0
+		else
+			CI_UBIPART="rootfs"
+			target_num=0
+			fw_setenv flag_try_sys1_failed 0
+		fi
+		fw_setenv flag_boot_rootfs "$target_num"
+		fw_setenv flag_last_success "$target_num"
+		fw_setenv flag_boot_success 0
+		nand_do_upgrade "$1"
+		;;
+EOF
+	awk -v snip="$SNIP" '
+		BEGIN { while ((getline l < snip) > 0) buf = buf l "\n" }
+		!d && /^[[:space:]]*spectrum,sax1v1k\)[[:space:]]*$/ { printf "%s", buf; d=1 }
+		{ print }
+	' "$PLATFORM" > "$PLATFORM.new"
+	mv "$PLATFORM.new" "$PLATFORM"
+	rm -f "$SNIP"
+	grep -q 'redmi,ax6-stock' "$PLATFORM" || { echo "!! platform.sh 插入失败"; exit 1; }
+	echo "   patched: $PLATFORM"
 fi
-grep -q 'redmi,ax6-stock' "$NET"
+
+# 每次开机把 flag_boot_success 置回 1，否则升级后 U-Boot 会一直认为启动失败。
+BOOTCOUNT="target/linux/qualcommax/ipq807x/base-files/etc/init.d/bootcount"
+if ! grep -q 'redmi,ax6-stock' "$BOOTCOUNT"; then
+	SNIP="$(mktemp)"
+	cat > "$SNIP" <<'EOF'
+	redmi,ax6-stock)
+		# OTA handling should not be used. Reset it just in case.
+		fw_setenv flag_ota_reboot 0
+		# Not strictly needed but useful to handle partition crash condition
+		fw_setenv flag_boot_success 1
+		;;
+EOF
+	awk -v snip="$SNIP" '
+		BEGIN { while ((getline l < snip) > 0) buf = buf l "\n" }
+		!d && /^[[:space:]]*esac[[:space:]]*$/ { printf "%s", buf; d=1 }
+		{ print }
+	' "$BOOTCOUNT" > "$BOOTCOUNT.new"
+	mv "$BOOTCOUNT.new" "$BOOTCOUNT"
+	rm -f "$SNIP"
+	grep -q 'redmi,ax6-stock' "$BOOTCOUNT" || { echo "!! bootcount 插入失败"; exit 1; }
+	echo "   patched: $BOOTCOUNT"
+fi
 
 echo "== 5/6 feeds 与 .config"
 ./scripts/feeds update -a
