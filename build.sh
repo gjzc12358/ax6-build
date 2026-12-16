@@ -78,6 +78,15 @@ if [ -f "$HERE/packages.list" ]; then
 	done < "$HERE/packages.list"
 fi
 
+# 6/6 编译前再钉死 dashboard 中文冲突：
+# packages.list / defconfig 可能把 luci-i18n-dashboard-zh-cn 作为依赖拉回来，
+# 它和 fwx 自家 luci-i18n-fwx-dashboard-zh-cn 安装同一文件会导致 apk 拒绝覆盖、
+# 在 package/install 阶段整体失败。这里在 defconfig 之后再次强制关闭。
+sed -i 's/^CONFIG_PACKAGE_luci-i18n-dashboard-zh-cn=y$/CONFIG_PACKAGE_luci-i18n-dashboard-zh-cn=n/' .config
+echo "== dashboard i18n 最终状态:"
+grep '^CONFIG_PACKAGE_luci-i18n-dashboard-zh-cn' .config || echo "  (未声明)"
+grep '^CONFIG_PACKAGE_luci-i18n-fwx-dashboard-zh-cn' .config || echo "  (fwx 包未声明)"
+
 echo "== 6/6 编译（并行 ${JOBS}）"
 make -j"$JOBS" download || true
 # 先并行编一遍；如果失败，回退到 -j1 V=s 抓详细日志
