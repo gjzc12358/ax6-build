@@ -22,6 +22,13 @@
 	};
 
 	chosen {
+		/*
+		 * U-Boot here runs distro_bootcmd and does not inject ubi.mtd,
+		 * so declare the full base bootargs explicitly. Without
+		 * ubi.mtd=rootfs the kernel never attaches UBI and
+		 * /dev/ubiblock0_1 will not exist.
+		 */
+		bootargs = "console=ttyMSM0,115200n8 ubi.mtd=rootfs root=mtd:ubi_rootfs rootfstype=squashfs rootwait";
 		bootargs-append = " root=/dev/ubiblock0_1";
 	};
 };
