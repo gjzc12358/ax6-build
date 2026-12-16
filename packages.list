@@ -1,55 +1,37 @@
 # 每行一个包名，构建脚本会转成 CONFIG_PACKAGE_<包名>=y。
-# 该分支不存在的包会被自动跳过并在日志里打印 “!! 该分支没有此包”。
+# 该分支不存在的包会被自动跳过并在日志里打印 "!! 该分支没有此包"。
 #
-# 第一阶段（先验证能启动）只放最必要的几个；等固件确认能正常启动后，
-# 再把下面“第二阶段”里的注释去掉重新编译。
-
-# ---------- 第一阶段：基础功能 ----------
+# 本清单依据两份实测数据逐项比对得出：
+#   A. redmi_ax6_20240814 固件的 manifest（302 个已装包）
+#   B. fanchmwrt-25.12.6 的 include/target.mk -> DEFAULT_PACKAGES.router
+#
+# ---------- 基础补充 ----------
 luci-app-commands
-luci-app-uhttpd
 luci-proto-ipv6
 odhcp6c
 odhcpd-ipv6only
 
-# ---------- 第二阶段：FanchmWrt 自家的 fwx 套件（fanchmwrt-packages 源） ----------
-#luci-app-fwx-app-center
-#luci-app-fwx-appfilter
-#luci-app-fwx-dashboard
-#luci-app-fwx-dashboard-setting
-#luci-app-fwx-fastnat
-#luci-app-fwx-feature
-#luci-app-fwx-firewall
-#luci-app-fwx-mac-blacklist
-#luci-app-fwx-macfilter
-#luci-app-fwx-network
-#luci-app-fwx-record
-#luci-app-fwx-record-whitelist
-#luci-app-fwx-resources
-#luci-app-fwx-session-stat
-#luci-app-fwx-system
-#luci-app-fwx-traffic-stat
-#luci-app-fwx-user
-#luci-app-fwx-user-record
-#luci-app-fwx-wireless
+# ---------- 2024-08 固件里有、FanchmWrt 没自带、官方 feed 能编的 ----------
+# 网页终端（LEDE 里是 ttyd 1.6.3 + luci-app-ttyd 1.0-3，官方 feed 同名可编）
+luci-app-ttyd
 
-# ---------- 第三阶段：从那份 2024-08 的固件里挑出来的常用插件 ----------
-# 注意：ssr-plus / turboacc 是 Lean(coolsnowwolf) 源的老包，
-# 25.12 + apk 下不一定编得过，建议先只开一个试。
-#luci-app-ssr-plus
-#chinadns-ng
-#dns2socks
-#ipt2socks
-#luci-app-turboacc
-#luci-app-ddns
-#ddns-scripts-aliyun
-#ddns-scripts-dnspod
-#luci-app-upnp
-#luci-app-wol
-#luci-app-nlbwmon
-#luci-app-autoreboot
-#luci-app-arpbind
-#luci-app-accesscontrol
-#luci-app-vlmcsd
-#luci-app-vsftpd
-#luci-app-filetransfer
-#luci-app-ttyd
+# 海淘代理：LEDE 用的是 passwall，官方 feed 没有，用 v2raya 替代。
+# 依赖链已验证：luci-app-v2raya -> v2raya -> ca-bundle + kmod-nft-tproxy + xray-core
+# 三者均在 fanchmwrt 的 feed / 内核模块中存在。
+luci-app-v2raya
+v2raya
+
+# ---------- 以下功能 FanchmWrt 默认已自带，勿重复添加 ----------
+# 写在 DEFAULT_PACKAGES.router 里，选中 redmi_ax6 时自动进固件：
+#   fwx 全家桶（dashboard / appfilter / fastnat / macfilter / traffic-stat / ...）
+#   luci-app-ddns    <- LEDE 的 ddns 属于重复
+#   luci-app-upnp    <- LEDE 的 upnp 属于重复
+#   luci-app-wol     <- LEDE 的 control-timewol 的唤醒部分属于重复
+#   luci-app-uhttpd
+
+# ---------- 以下 LEDE 功能官方 feed 里没有，编不了，已移除 ----------
+# luci-app-passwall / luci-app-turboacc / luci-app-arpbind
+# luci-app-autotimeset / luci-app-control-timewol / luci-app-control-weburl
+# luci-app-dnsfilter / luci-app-eqosplus / luci-app-filetransfer
+# luci-app-ramfree / luci-app-unblockmusic
+# 这些是 Lean(coolsnowwolf) 等第三方源专属包，FanchmWrt 的 feed 里查无此包。
