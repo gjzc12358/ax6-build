@@ -4,4 +4,16 @@
 uci -q set network.lan.ipaddr='192.168.100.1'
 uci -q set network.lan.netmask='255.255.255.0'
 uci -q commit network
+
+# 把 root 密码固定成构建时约定的口令（SHA-256 crypt），
+# 避免刷完被镜像内置的 fanchmwrt 默认密码挡在 SSH/LuCI 外面。
+sed -i 's|^root:[^:]*|root:$5$Fj1d541h17YvEho.$ODlnj7rLAT3xS0r42yzzE.0nYsJT80F/J/i3cV6SpqC|' /etc/shadow
+
+# uhttpd 只监听 LAN 地址，管理面不暴露到 WAN（既有硬约束）。
+uci -q delete uhttpd.main.listen_http
+uci -q add_list uhttpd.main.listen_http='192.168.100.1:80'
+uci -q delete uhttpd.main.listen_https
+uci -q add_list uhttpd.main.listen_https='192.168.100.1:443'
+uci -q commit uhttpd
+
 exit 0
