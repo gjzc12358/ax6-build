@@ -62,19 +62,9 @@ if ! grep -q 'redmi,ax6-stock' "$PLATFORM"; then
 	SNIP="$(mktemp)"
 	cat > "$SNIP" <<'EOF'
 	redmi,ax6-stock)
-		part_num="$(fw_printenv -n flag_boot_rootfs)"
-		if [ "$part_num" -eq "1" ]; then
-			CI_UBIPART="rootfs_1"
-			target_num=1
-			fw_setenv flag_try_sys2_failed 0
-		else
-			CI_UBIPART="rootfs"
-			target_num=0
-			fw_setenv flag_try_sys1_failed 0
-		fi
-		fw_setenv flag_boot_rootfs "$target_num"
-		fw_setenv flag_last_success "$target_num"
-		fw_setenv flag_boot_success 0
+		# 单容器 stock 布局：只有一个 rootfs UBI 分区，不存在 rootfs_1 槽位；
+		# 2024 天灵 U-Boot 也不读 flag_boot_* 变量，直接按单一 rootfs 升级。
+		CI_UBIPART="rootfs"
 		nand_do_upgrade "$1"
 		;;
 EOF
